@@ -18,7 +18,7 @@ The pipe value is always the first argument: `"hello" | Sesira.ask(app)`.
 - `provider(kind, options = {}) -> object`
 - `supported_providers() -> array`
 
-Kinds are `gemini`, `openai`/`gpt`, `local`, `sesi`, and `custom`.
+Kinds are `gemini/google`, `openai/gpt`, `claude/anthropic`, `local`, `sesi`, and `custom`.
 
 ## Messages
 

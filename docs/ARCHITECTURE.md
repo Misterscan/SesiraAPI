@@ -36,4 +36,4 @@ Provider, configuration, structured-output, agent, memory, and workflow failures
 
 ## Dependency policy
 
-SesiraAPI has no package dependencies. It uses Sesi core functions plus `std/db` and `std/terminal`. The application stays compatible with the same platforms and provider support as the installed Sesi runtime.
+SesiraAPI has no package dependencies. It uses Sesi core functions plus `std/db`, `std/time`, `std/math`, and `std/terminal`. The application stays compatible with the same platforms and provider support as the installed Sesi runtime.

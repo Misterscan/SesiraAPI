@@ -1,4 +1,5 @@
 /* Internal, dependency-free utility helpers. */
+allow "std/math" in as M
 
 /**
   Creates a shallow copy of the given object.
@@ -11,7 +12,7 @@
 
   Example:
   ```sesi
-  let copy = copy_object({"key": "value"})
+  let copy = copy_object({key: "value"})
   ```
 
   Output:
@@ -21,10 +22,8 @@
 */
 export fn copy_object(source: object) -> object {
   let result = {}
-  if source == null { return result }
-  for key in keys(source) {
-    result[key] = source[key]
-  }
+  if is_null(source) { return result }
+  for key in keys(source) { result[key] = source[key] }
   return result
 }
 
@@ -40,7 +39,7 @@ export fn copy_object(source: object) -> object {
 
   Example:
   ```sesi
-  let merged = merge({"key1": "value1"}, {"key2": "value2"})
+  let merged = merge({key1: "value1"}, {key2: "value2"})
   ```
 
   Output:
@@ -50,12 +49,8 @@ export fn copy_object(source: object) -> object {
 */
 export fn merge(base: object, overrides: object) -> object {
   let result = copy_object(base)
-  if overrides == null { return result }
-  for key in keys(overrides) {
-    if overrides[key] != null {
-      result[key] = overrides[key]
-    }
-  }
+  if is_null(overrides) { return result }
+  for key in keys(overrides) { if overrides[key] != null { result[key] = overrides[key] } }
   return result
 }
 
@@ -106,9 +101,7 @@ export fn make_id(prefix: string = "id") -> string {
   ```
 */
 export fn clamp(value: number, low: number, high: number) -> number {
-  if value < low { return low }
-  if value > high { return high }
-  return value
+  return M.clamp(value, low, high)
 }
 
 /**
@@ -122,7 +115,7 @@ export fn clamp(value: number, low: number, high: number) -> number {
 
   Example:
   ```sesi
-  let json = safe_json({"key": "value"})
+  let json = safe_json({key: "value"})
   ```
 
   Output:
@@ -131,10 +124,10 @@ export fn clamp(value: number, low: number, high: number) -> number {
   ```
 */
 export fn safe_json(value) -> string {
-  try {
-    return to_json(value)
-  } catch (error) {
-    return str(value)
+  try { return to_json(value) }
+  catch {
+    try { return to_json_str(value) }
+    catch { return str(value) } 
   }
 }
 
@@ -158,8 +151,8 @@ export fn safe_json(value) -> string {
   ```
 */
 export fn as_array(value) -> array {
-  if value == null { return [] }
-  if type(value) == "array" { return value }
+  if is_null(value) { return [] }
+  if is_array(value) { return value }
   return [value]
 }
 
@@ -175,7 +168,7 @@ export fn as_array(value) -> array {
 
   Example:
   ```sesi
-  let exists = contains_key({"key": "value"}, "key")
+  let exists = contains_key({key: "value"}, "key")
   ```
 
   Output:
@@ -184,7 +177,7 @@ export fn as_array(value) -> array {
   ```
 */
 export fn contains_key(value, key: string) -> bool {
-  if type(value) != "object" { return false }
+  if !is_object(value) { return false }
   return includes(keys(value), key)
 }
 
@@ -201,7 +194,7 @@ export fn contains_key(value, key: string) -> bool {
 
   Example:
   ```sesi
-  let value = pick({"key": "value"}, "key", "default")
+  let value = pick({key: "value"}, "key", "default")
   ```
 
   Output:
@@ -210,9 +203,7 @@ export fn contains_key(value, key: string) -> bool {
   ```
 */
 export fn pick(value: object, key: string, fallback) {
-  if value != null && contains_key(value, key) && value[key] != null {
-    return value[key]
-  }
+  if !is_null(value) && contains_key(value, key) && !is_null(value[key]) { return value[key] }
   return fallback
 }
 
@@ -265,8 +256,8 @@ export fn clean_json_text(text: string) -> string {
 */
 export fn serialize_error(error) -> object {
   return {
-    "name": "RuntimeError",
-    "message": str(error)
+    name: "RuntimeError",
+    message: to_json_str(error)
   }
 }
 
@@ -291,8 +282,6 @@ export fn serialize_error(error) -> object {
   ```
 */
 export fn assert_non_empty(value: string, label: string) -> string {
-  if value == null || trim(value) == "" {
-    raise_error("ValidationError", label + " cannot be empty", {"field": label})
-  }
+  if is_null(value) || trim(value) == "" { raise_error("ValidationError", label + " cannot be empty", {field: label}) }
   return value
 }

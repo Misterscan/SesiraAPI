@@ -1,5 +1,6 @@
 /* In-process short-term memory and persistent std/db long-term memory. */
 allow "std/db" in with {db_open}
+allow "std/time" in with {format}
 allow "utils" in as Utils
 allow "retrieval" in as Retrieval
 
@@ -18,7 +19,7 @@ fn ensure_parent(path: string) {
   if len(parts) <= 1 { return }
   let parent = join(slice(parts, 0, len(parts) - 1), "/")
   if parent == "" { return }
-  try { make_dir(parent) } catch (error) {}
+  try { make_dir(parent) } catch (error) { show error }
 }
 
 /**
@@ -32,9 +33,9 @@ fn ensure_parent(path: string) {
 */
 fn collection_name(namespace: string) -> string {
   let clean = regex("[^a-zA-Z0-9_-]+", namespace, {
-    "mode": "replace",
-    "flags": "g",
-    "replacement": "_"
+    mode: "replace",
+    flags: "g",
+    replacement: "_"
   })
   return "memory_" + clean
 }
@@ -50,7 +51,7 @@ fn collection_name(namespace: string) -> string {
 
   Example:
   ```sesi
-  let store = short({"limit": 10})
+  let store = short({limit: 10})
   ```
 
   Output:
@@ -60,9 +61,9 @@ fn collection_name(namespace: string) -> string {
 */
 export fn short(options: object = null) -> object {
   return {
-    "kind": "short",
-    "messages": [],
-    "limit": Utils.pick(options, "limit", 20)
+    kind: "short",
+    messages: [],
+    limit: Utils.pick(options, "limit", 20)
   }
 }
 
@@ -78,8 +79,8 @@ export fn short(options: object = null) -> object {
 
   Example:
   ```sesi
-  let store = short({"limit": 10})
-  let item = {"role": "user", "content": "Hello"}
+  let store = short({limit: 10})
+  let item = {role: "user", content: "Hello"}
   let added = add_short(store, item)
   ```
 
@@ -89,10 +90,10 @@ export fn short(options: object = null) -> object {
   ```
 */
 export fn add_short(store: object, item) -> object {
-  push(store["messages"], item)
-  let limit = store["limit"]
-  if len(store["messages"]) > limit {
-    store["messages"] = slice(store["messages"], len(store["messages"]) - limit)
+  push(store.messages, item)
+  let limit = store.limit
+  if len(store.messages) > limit {
+    store.messages = slice(store.messages, len(store.messages) - limit)
   }
   return item
 }
@@ -109,7 +110,7 @@ export fn add_short(store: object, item) -> object {
 
   Example:
   ```sesi
-  let store = short({"limit": 10})
+  let store = short({limit: 10})
   let recent_items = recent(store, 5)
   ```
 
@@ -119,7 +120,7 @@ export fn add_short(store: object, item) -> object {
   ```
 */
 export fn recent(store: object, limit: number = 0) -> array {
-  let messages = store["messages"]
+  let messages = store.messages
   if limit <= 0 || len(messages) <= limit { return messages }
   return slice(messages, len(messages) - limit)
 }
@@ -135,7 +136,7 @@ export fn recent(store: object, limit: number = 0) -> array {
 
   Example:
   ```sesi
-  let store = short({"limit": 10})
+  let store = short({limit: 10})
   let success = clear_short(store)
   ```
 
@@ -145,7 +146,7 @@ export fn recent(store: object, limit: number = 0) -> array {
   ```
 */
 export fn clear_short(store: object) -> bool {
-  store["messages"] = []
+  store.messages = []
   return true
 }
 
@@ -173,18 +174,15 @@ export fn clear_short(store: object) -> bool {
 export fn long(path: string, namespace: string = "default", password = null) -> object {
   ensure_parent(path)
   let database = null
-  if password == null || password == "" {
-    database = db_open(path)
-  } else {
-    database = db_open(path, password)
-  }
+  if password == null || password == "" { database = db_open(path) }
+  else { database = db_open(path, password) }
   let records = database.collection(collection_name(namespace))
   return {
     "kind": "long",
-    "path": path,
-    "namespace": namespace,
-    "database": database,
-    "records": records
+    path: path,
+    namespace: namespace,
+    database: database,
+    records: records
   }
 }
 
@@ -214,20 +212,20 @@ export fn long(path: string, namespace: string = "default", password = null) -> 
 export fn remember(store: object, content: string, metadata: object = null, id: string = "") -> object {
   if metadata == null { metadata = {} }
   if id == "" { id = Utils.make_id("memory") }
-  let now_ms = time()
+  let now = format(time())
   let record = {
-    "id": id,
-    "content": content,
-    "metadata": metadata,
-    "created_at": now_ms,
-    "updated_at": now_ms
+    id: id,
+    content: content,
+    metadata: metadata,
+    created_at: now,
+    updated_at: format(time())
   }
-  let existing = store["records"].find({"id": id})
+  let existing = store.records.find({id: id})
   if len(existing) > 0 {
-    record["created_at"] = existing[0]["created_at"]
-    store["records"].update({"id": id}, record)
+    record.created_at = existing[0].created_at
+    store.records.update({id: id}, record)
   } else {
-    store["records"].insert(record)
+    store.records.insert(record)
   }
   return record
 }
@@ -254,7 +252,7 @@ export fn remember(store: object, content: string, metadata: object = null, id: 
   ```
 */
 export fn get(store: object, id: string) {
-  let found = store["records"].find({"id": id})
+  let found = store.records.find({id: id})
   if len(found) == 0 { return null }
   return found[0]
 }
@@ -281,7 +279,7 @@ export fn get(store: object, id: string) {
   ```
 */
 export fn all(store: object, limit: number = 0) -> array {
-  let records = store["records"].find({})
+  let records = store.records.find({})
   if limit > 0 && len(records) > limit { return slice(records, 0, limit) }
   return records
 }
@@ -334,7 +332,7 @@ export fn recall(store: object, query: string, options: object = null) -> array 
   ```
 */
 export fn forget(store: object, id: string) -> bool {
-  return store["records"].delete({"id": id}) > 0
+  return store.records.delete({id: id}) > 0
 }
 
 /**
@@ -358,7 +356,7 @@ export fn forget(store: object, id: string) -> bool {
   ```
 */
 export fn clear_long(store: object) -> number {
-  return store["records"].delete({})
+  return store.records.delete({})
 }
 
 /**
@@ -372,7 +370,7 @@ export fn clear_long(store: object) -> number {
 
   Example:
   ```sesi
-  let bank_store = bank({"path": ".sesira/memory.db", "namespace": "default"})
+  let bank_store = bank({path: ".sesira/memory.db", namespace: "default"})
   ```
 
   Output:
@@ -388,8 +386,8 @@ export fn bank(options: object = null) -> object {
   namespace = namespace
   password = password
   return {
-    "short": short({"limit": Utils.pick(options, "short_limit", 20)}),
-    "long": long(path, namespace, password)
+    short: short({limit: Utils.pick(options, "short_limit", 20)}),
+    long: long(path, namespace, password)
   }
 }
 
@@ -407,7 +405,7 @@ export fn bank(options: object = null) -> object {
 
   Example:
   ```sesi
-  let bank_store = bank({"path": ".sesira/memory.db", "namespace": "default"})
+  let bank_store = bank({path: ".sesira/memory.db", namespace: "default"})
   let turn = add_turn(bank_store, "user", "Hello!", {"mood": "happy"})
   ```
 
@@ -419,16 +417,16 @@ export fn bank(options: object = null) -> object {
 export fn add_turn(bank_store: object, role: string, content: string, metadata: object = null) -> object {
   if metadata == null { metadata = {} }
   let item = {
-    "role": role,
-    "content": content,
-    "metadata": metadata,
-    "timestamp": time()
+    role: role,
+    content: content,
+    metadata: metadata,
+    timestamp: format(time())
   }
-  add_short(bank_store["short"], item)
-  remember(bank_store["long"], role + ": " + content, {
-    "kind": "conversation",
-    "role": role,
-    "metadata": metadata
+  add_short(bank_store.short, item)
+  remember(bank_store.long, role + ": " + content, {
+    kind: "conversation",
+    role: role,
+    metadata: metadata
   })
   return item
 }
@@ -446,7 +444,7 @@ export fn add_turn(bank_store: object, role: string, content: string, metadata: 
 
   Example:
   ```sesi
-  let bank_store = bank({"path": ".sesira/memory.db", "namespace": "default"})
+  let bank_store = bank({path: ".sesira/memory.db", namespace: "default"})
   let results = retrieve(bank_store, "Hello!", {"limit": 5})
   ```
 
@@ -460,10 +458,10 @@ export fn add_turn(bank_store: object, role: string, content: string, metadata: 
   ```
 */
 export fn retrieve(bank_store: object, query: string, options: object = null) -> object {
-  let matches = recall(bank_store["long"], query, options)
+  let matches = recall(bank_store.long, query, options)
   return {
-    "recent": recent(bank_store["short"]),
-    "relevant": matches,
-    "context": Retrieval.context(matches)
+    recent: recent(bank_store.short),
+    relevant: matches,
+    context: Retrieval.context(matches)
   }
 }

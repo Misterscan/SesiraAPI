@@ -11,9 +11,9 @@ allow "utils" in as Utils
   ```sesi
   {
     "provider": "gemini",
-    "model": "gemini-4-hydrogen",
-    "system": "You are a helpful Sesi assistant."
-    "max_tokens": 4096,
+    "model": "gemini-helium",
+    "system": "You are a helpful Sesi assistant.",
+    "max_tokens": 8192,
     "thinking": "low",
     "search": false,
     "cache": true,
@@ -30,21 +30,21 @@ allow "utils" in as Utils
 */
 export fn defaults() -> object {
   return {
-    "provider": "gemini",
-    "model": "gemini-4-hydrogen",
-    "system": "You are a helpful Sesi assistant.",
-    "max_tokens": 4096,
-    "thinking": "low",
-    "search": false,
-    "cache": true,
-    "stream": false,
-    "short_memory_limit": 20,
-    "memory_path": ".sesira/memory.db",
-    "memory_namespace": "default",
-    "retrieval_limit": 5,
-    "max_agent_steps": 8,
-    "log_path": ".sesira/events.jsonl",
-    "observability": true
+    provider: "gemini",
+    "model": "gemini-helium",
+    system: "You are a helpful Sesi assistant.",
+    max_tokens: 8192,
+    thinking: "low",
+    search: false,
+    cache: true,
+    stream: false,
+    short_memory_limit: 20,
+    memory_path: ".sesira/memory.db",
+    memory_namespace: "default",
+    retrieval_limit: 5,
+    max_agent_steps: 8,
+    log_path: ".sesira/events.jsonl",
+    observability: true
   }
 }
 
@@ -58,28 +58,28 @@ export fn defaults() -> object {
   ```sesi
   {
     "provider": "gemini",
-    "model": "gemini-4-hydrogen",
+    "model": "gemini-helium",
     "memory_path": ".sesira/memory.db",
     "memory_namespace": "default",
     "log_path": ".sesira/events.jsonl"
-    "max_tokens": 4096
+    "max_tokens": 8192
   }
   ```
 */
 export fn from_env() -> object {
   let result = {}
-  let provider = env("SESIRA_PROVIDER")
-  let model_name = env("SESIRA_MODEL")
-  let memory_path = env("SESIRA_MEMORY_PATH")
-  let namespace = env("SESIRA_MEMORY_NAMESPACE")
-  let log_path = env("SESIRA_LOG_PATH")
-  let max_tokens = env("SESIRA_MAX_TOKENS")
-  if provider != null { result["provider"] = provider }
-  if model_name != null { result["model"] = model_name }
-  if memory_path != null { result["memory_path"] = memory_path }
-  if namespace != null { result["memory_namespace"] = namespace }
-  if log_path != null { result["log_path"] = log_path }
-  if max_tokens != null { result["max_tokens"] = num(max_tokens) }
+  let provider = $SESIRA_PROVIDER
+  let model_name = $SESIRA_MODEL
+  let memory_path = $SESIRA_MEMORY_PATH
+  let namespace = $SESIRA_MEMORY_NAMESPACE
+  let log_path = $SESIRA_LOG_PATH
+  let max_tokens = $SESIRA_MAX_TOKENS
+  if !is_null(provider) { result.provider = provider }
+  if !is_null(model_name) { result["model"] = model_name }
+  if !is_null(memory_path) { result.memory_path = memory_path }
+  if !is_null(namespace) { result.memory_namespace = namespace }
+  if !is_null(log_path) { result.log_path = log_path }
+  if !is_null(max_tokens) { result.max_tokens = num(max_tokens) }
   return result
 }
 
@@ -101,33 +101,27 @@ export fn from_env() -> object {
   ```sesi
   {
     "provider": "gemini",
-    "model": "gemini-4-hydrogen",
+    "model": "gemini-helium",
     "memory_path": ".sesira/memory.db",
     "memory_namespace": "default",
     "log_path": ".sesira/events.jsonl",
-    "max_tokens": 4096
+    "max_tokens": 8192
   }
   ```
 */
 export fn read(path: string = "sesira.json") -> object {
   let content = null
-  try {
-    content = read_file(path)
-  } catch (error) {
+  try { content = read_file(path) }
+  catch (error) {
     let message = str(error)
     if contains(message, "ENOENT") || contains(to_lower(message), "not found") { return {} }
-    raise_error("ConfigurationError", "Unable to read configuration: " + message, {"path": path})
+    raise_error("ConfigurationError", "Unable to read configuration: " + message, {path: path})
   }
   if content == null || trim(content) == "" { return {} }
   let parsed = null
-  try {
-    parsed = from_json(content)
-  } catch (error) {
-    raise_error("ConfigurationError", "Configuration is not valid JSON: " + str(error), {"path": path})
-  }
-  if type(parsed) != "object" {
-    raise_error("ConfigurationError", "Configuration root must be an object", {"path": path})
-  }
+  try { parsed = from_json(content) }
+  catch (error) { raise_error("ConfigurationError", "Configuration is not valid JSON: " + str(error), {path: path}) }
+  if !is_object(parsed) { raise_error("ConfigurationError", "Configuration root must be an object", {path: path}) }
   return parsed
 }
 
@@ -150,11 +144,11 @@ export fn read(path: string = "sesira.json") -> object {
   ```sesi
   {
     "provider": "gemini",
-    "model": "gemini-4-hydrogen",
+    "model": "gemini-helium",
     "memory_path": ".sesira/memory.db",
     "memory_namespace": "default",
-    "log_path": ".sesira/events.jsonl"
-    "max_tokens": 4096
+    "log_path": ".sesira/events.jsonl",
+    "max_tokens": 8192
   }
   ```
 */
@@ -179,13 +173,13 @@ export fn load(path: string = "sesira.json", overrides: object = null) -> object
   - ConfigurationError if any required field is missing or has an invalid value.
 */
 export fn validate(config: object) -> object {
-  if config["provider"] == null || trim(str(config["provider"])) == "" {
+  if is_null(config.provider) || trim(str(config.provider)) == "" {
     raise_error("ConfigurationError", "provider is required", null)
   }
-  if config["model"] == null || trim(str(config["model"])) == "" {
+  if is_null(config["model"]) || trim(str(config["model"])) == "" {
     raise_error("ConfigurationError", "model is required", null)
   }
-  if config["max_tokens"] <= 0 {
+  if is_null(config.max_tokens) || config.max_tokens <= 0 {
     raise_error("ConfigurationError", "max_tokens must be positive", null)
   }
   return config
@@ -204,7 +198,7 @@ export fn validate(config: object) -> object {
   ```sesi
   let config = {
     "provider": "gemini",
-    "model": "gemini-4-hydrogen",
+    "model": "gemini-helium",
     "api_key": "my_secret_api_key",
     "password": "my_secret_password"
   }
@@ -215,7 +209,7 @@ export fn validate(config: object) -> object {
   ```sesi
   {
     "provider": "gemini",
-    "model": "gemini-4-hydrogen",
+    "model": "gemini-helium",
     "api_key": "[redacted]",
     "password": "[redacted]"
   }
@@ -226,9 +220,7 @@ export fn redact(config: object) -> object {
   let secrets = ["api_key", "token", "password", "secret"]
   for key in keys(result) {
     let lower = to_lower(key)
-    for secret in secrets {
-      if contains(lower, secret) { result[key] = "[redacted]" }
-    }
+    for secret in secrets { if contains(lower, secret) { result[key] = "[redacted]" } }
   }
   return result
 }

@@ -1,6 +1,7 @@
 /* Tool definitions, validation, discovery, and safe execution. */
 allow "utils" in as Utils
 allow "schema" in as Schema
+allow "std/time" in with {format}
 
 /**
   Define a new tool with a name, description, parameters, and a handler function.
@@ -20,7 +21,7 @@ allow "schema" in as Schema
     return "Hello, " + args["name"]
   }
   
-  let my_tool = define("greet", "Greet a user", {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, greet)
+  let my_tool = define("greet", "Greet a user", {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, greet)
   ```
 
   Output:
@@ -30,15 +31,12 @@ allow "schema" in as Schema
 */
 export fn define(name: string, description: string, parameters, handler) -> object {
   Utils.assert_non_empty(name, "tool name")
-  // Sesi exposes function values through the general object runtime type.
-  if type(handler) != "object" {
-    raise_error("ValidationError", "Tool handler must be a function", {"tool": name})
-  }
+  if !is_function(handler) { raise_error("ValidationError", "Tool handler must be a function", {tool: name}) }
   return {
-    "name": name,
-    "description": description,
-    "parameters": parameters,
-    "handler": handler
+    name: name,
+    description: description,
+    parameters: parameters,
+    handler: handler
   }
 }
 
@@ -55,7 +53,7 @@ export fn define(name: string, description: string, parameters, handler) -> obje
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "handler": greet}
+    {name: "greet", description: "Greet a user", parameters: {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, handler: greet}
   ]
   let schemas_output = schemas(tools, "openai")
   ```
@@ -69,18 +67,14 @@ export fn schemas(tools: array, provider_name: string = "gemini") -> array {
   let declarations = []
   for item in tools {
     push(declarations, {
-      "name": item["name"],
-      "description": item["description"],
-      "parameters": item["parameters"]
+      name: item.name,
+      description: item.description,
+      parameters: item.parameters
     })
   }
-  if provider_name == "gemini" {
-    return [{"functionDeclarations": declarations}]
-  }
+  if provider_name == "gemini" { return [{functionDeclarations: declarations}] }
   let result = []
-  for item in declarations {
-    push(result, {"type": "function", "function": item})
-  }
+  for item in declarations { push(result, {type: "function", function: item}) }
   return result
 }
 
@@ -96,7 +90,7 @@ export fn schemas(tools: array, provider_name: string = "gemini") -> array {
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "handler": greet}
+    {name: "greet", description: "Greet a user", parameters: {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, handler: greet}
   ]
   let description = describe(tools)
   ```
@@ -109,9 +103,7 @@ export fn schemas(tools: array, provider_name: string = "gemini") -> array {
 */
 export fn describe(tools: array) -> string {
   let output = ""
-  for item in tools {
-    output = output + "- " + item["name"] + ": " + item["description"] + "\n  arguments: " + Utils.safe_json(item["parameters"]) + "\n"
-  }
+  for item in tools { output = output + "- " + item.name + ": " + item.description + "\n  arguments: " + Utils.safe_json(item.parameters) + "\n" }
   return trim(output)
 }
 
@@ -128,7 +120,7 @@ export fn describe(tools: array) -> string {
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "handler": greet}
+    {name: "greet", description: "Greet a user", parameters: {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, handler: greet}
   ]
   let tool = find_tool(tools, "greet")
   ```
@@ -139,9 +131,7 @@ export fn describe(tools: array) -> string {
   ```
 */
 export fn find_tool(tools: array, name: string) {
-  for item in tools {
-    if item["name"] == name { return item }
-  }
+  for item in tools { if item.name == name { return item } }
   return null
 }
 
@@ -159,9 +149,9 @@ export fn find_tool(tools: array, name: string) {
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "handler": greet}
+    {name: "greet", description: "Greet a user", parameters: {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, handler: greet}
   ]
-  let call = {"name": "greet", "args": {"name": "Alice"}}
+  let call = {name: "greet", args: {name: "Alice"}}
   let result = execute(tools, call)
   ```
 
@@ -171,26 +161,23 @@ export fn find_tool(tools: array, name: string) {
   ```
 */
 export fn execute(tools: array, call: object, context: object = null) -> object {
-  if context == null { context = {} }
-  let name = call["name"]
-  let args = call["args"]
-  if args == null { args = call["arguments"] }
-  if args == null { args = {} }
+  if is_null(context) { context = {} }
+  let name = call.name
+  let args = call.args
+  if is_null(args) { args = call.arguments }
+  if is_null(args) { args = {} }
   let selected = find_tool(tools, name)
-  if selected == null {
-    return {"ok": false, "tool": name, "error": "Tool is not registered", "result": null}
+  if is_null(selected) {
+    return {ok: false, tool: name, error: "Tool is not registered", result: null}
   }
-  let checked = Schema.validate(args, selected["parameters"])
-  if !checked["valid"] {
-    return {"ok": false, "tool": name, "error": "Invalid tool arguments", "issues": checked["errors"], "result": null}
-  }
+  let checked = Schema.validate(args, selected.parameters)
+  if !checked.valid { return {ok: false, tool: name, error: "Invalid tool arguments", issues: checked.errors, result: null} }
   let started = time()
+  let timestamp = format(started)
   try {
-    let result = selected["handler"](args, context)
-    return {"ok": true, "tool": name, "result": result, "duration_ms": time() - started}
-  } catch (error) {
-    return {"ok": false, "tool": name, "error": str(error), "result": null, "duration_ms": time() - started}
-  }
+    let result = selected.handler(args, context)
+    return {ok: true, tool: name, result: result, timestamp: timestamp, duration_ms: time() - started}
+  } catch (error) { return {ok: false, tool: name, error: str(error), result: null, timestamp: timestamp, duration_ms: time() - started} }
 }
 
 /**
@@ -205,7 +192,7 @@ export fn execute(tools: array, call: object, context: object = null) -> object 
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "handler": greet}
+    {name: "greet", description: "Greet a user", handler: greet}
   ]
   let registered = register_native(tools)
   ```
@@ -217,10 +204,6 @@ export fn execute(tools: array, call: object, context: object = null) -> object 
 */
 export fn register_native(tools: array) -> array {
   let registered = []
-  for item in tools {
-    if define_tool(item["name"], item["handler"], item["description"]) {
-      push(registered, item["name"])
-    }
-  }
+  for item in tools { if define_tool(item.name, item.handler, item.description) { push(registered, item.name) } }
   return registered
 }

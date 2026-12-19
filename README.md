@@ -16,9 +16,9 @@ Now import it into your scripts:
 allow "SesiraAPI" in with Sesira
 
 let config = {
-  "provider": "gemini",
-  "model": "gemini-3.6-flash",
-  "system": "You are a concise product assistant."
+  provider: "gemini",
+  "model": "gemini-helium",
+  system: "You are a concise product assistant."
 }
 
 let app = config | Sesira.create
@@ -88,7 +88,7 @@ Resolution order is: built-in defaults → `sesira.json` → environment → exp
 {
   "name": "support-bot",
   "provider": "gemini",
-  "model": "gemini-3.6-flash",
+  "model": "gemini-3.5-flash-lite",
   "system": "Answer from approved support knowledge.",
   "memory_path": ".sesira/support.db",
   "memory_namespace": "support",
@@ -111,13 +111,13 @@ show result.usage
 
 ```sesi
 let schema = {
-  "type": "object",
-  "properties": {
-    "title": {"type": "string"},
-    "priority": {"type": "integer", "minimum": 1, "maximum": 5}
+  type: "object",
+  properties: {
+    title: {type: "string"},
+    priority: {type: "integer", minimum: 1, maximum: 5}
   },
-  "required": ["title", "priority"],
-  "additionalProperties": false
+  required: ["title", "priority"],
+  additionalProperties: false
 }
 
 let ticket = "Extract a ticket from: Login is broken and urgent" | Sesira.structured(app, schema)
@@ -128,18 +128,16 @@ The validator supports objects, arrays, strings, numbers, integers, booleans, nu
 ## Tools and autonomous agents
 
 ```sesi
-fn lookup(args, context) {
-  return "Inventory for " + args["sku"] + ": 14"
-}
+fn lookup(args, context) { return "Inventory for " + args.sku + ": 14" }
 
 let inventory = Sesira.tool("inventory", "Look up inventory", {
-  "type": "object",
-  "properties": {"sku": {"type": "string"}},
-  "required": ["sku"],
-  "additionalProperties": false
+  type: "object",
+  properties: {sku: {type: "string"}},
+  required: ["sku"],
+  additionalProperties: false
 }, lookup)
 
-let agent = Sesira.create_agent(app, {"tools": [inventory], "max_steps": 6})
+let agent = Sesira.create_agent(app, {tools: [inventory], max_steps: 6})
 let result = "Check inventory for SKU-42 and summarize." | Sesira.run_agent(agent)
 ```
 
@@ -149,8 +147,8 @@ Agent loops are bounded. Every tool call is schema-validated and returns an expl
 
 ```sesi
 let store = Sesira.long_memory("knowledge.db", "docs")
-"Sesi is pipe-friendly." | Sesira.remember(store, {"source": "guide"})
-let hits = "pipe syntax" | Sesira.recall(store, {"limit": 3})
+ "Sesi is pipe-friendly." | Sesira.remember(store, {source: "guide"})
+let hits = "pipe syntax" | Sesira.recall(store, {limit: 3})
 ```
 
 Pass a password as the third argument to `long_memory` for Sesi’s AES-256-CBC database encryption. Retrieval is local and deterministic; it uses token coverage plus a phrase bonus and never requires an embedding provider.
@@ -158,8 +156,8 @@ Pass a password as the third argument to `long_memory` for Sesi’s AES-256-CBC 
 For RAG, index documents into the application memory and chat normally:
 
 ```sesi
-let docs = [Sesira.document(read_file("handbook.md"), {"source": "handbook"}, "handbook")]
-docs | Sesira.index_documents(app, {"size": 1200, "overlap": 150})
+let docs = [Sesira.document(read_file("handbook.md"), {source: "handbook"}, "handbook")]
+docs | Sesira.index_documents(app, {size: 1200, overlap: 150})
 show "What is the refund window?" | Sesira.ask(app)
 ```
 
@@ -168,14 +166,14 @@ show "What is the refund window?" | Sesira.ask(app)
 Workflows are dependency graphs. A step receives its dependency output (or an object of dependency outputs) plus the complete workflow state.
 
 ```sesi
-fn verify(value, state) { return {"approved": len(value) > 20, "draft": value} }
+fn verify(value, state) { return {approved: len(value) > 20, draft: value} }
 
 let steps = [
-  Sesira.prompt_step("draft", app["provider"], "Draft a brief for {{input}}."),
-  Sesira.step("verify", verify, {"depends_on": ["draft"]})
+  Sesira.prompt_step("draft", app.provider, "Draft a brief for {{input}}."),
+  Sesira.step("verify", verify, {depends_on: ["draft"]})
 ]
 
-let result = "New Sesi package" | Sesira.run_workflow(steps, {"observer": app["observer"]})
+let result = "New Sesi package" | Sesira.run_workflow(steps, {observer: app.observer})
 ```
 
 ## Package layout

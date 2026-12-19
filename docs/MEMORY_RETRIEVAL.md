@@ -12,9 +12,9 @@ Metadata filters require exact key/value matches:
 
 ```sesi
 let hits = "refund" | Sesira.recall(store, {
-  "limit": 5,
-  "min_score": 0.1,
-  "filter": {"tenant": "acme"}
+  limit: 5,
+  min_score: 0.1,
+  filter: {tenant: "acme"}
 })
 ```
 

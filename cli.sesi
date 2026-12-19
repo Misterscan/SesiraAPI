@@ -59,10 +59,12 @@ fn doctor() {
   show "✓ provider:" config["provider"]
   show "✓ model:" config["model"]
   let provider_name = to_lower(config["provider"])
-  if provider_name == "gemini" {
+  if provider_name == "gemini" || provider_name == "google" {
     if env("GEMINI_API_KEY") == null { show Terminal.color("✗ GEMINI_API_KEY is missing", "yellow") } else { show "✓ GEMINI_API_KEY is set" }
-  } else if provider_name == "openai" || provider_name == "gpt" {
+  } else if provider_name == "gpt" || provider_name == "openai" {
     if env("OPENAI_API_KEY") == null { show Terminal.color("✗ OPENAI_API_KEY is missing", "yellow") } else { show "✓ OPENAI_API_KEY is set" }
+  } else if provider_name == "claude" || provider_name == "anthropic" {
+    if env("ANTHROPIC_API_KEY") == null { show Terminal.color("✗ ANTHROPIC_API_KEY is missing", "yellow") } else { show "✓ ANTHROPIC_API_KEY is set" }
   } else if provider_name == "local" {
     show "✓ local provider does not require an API key"
   } else {

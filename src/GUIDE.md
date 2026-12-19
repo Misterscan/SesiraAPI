@@ -20,7 +20,7 @@ Sesi is a **clean, minimal, side-effect-oriented** scripting language. It is:
 ```sesi
 let name    = "Sesi"
 let retries: number = 3
-let version = 1.9.0
+let version = 1.9.2
 let active  = true
 let missing         // null (uninitialized)
 ```
@@ -67,7 +67,7 @@ Never use `parseInt`, `Number()`, or JS-style coercions.
 ```sesi
 fn greet(name: str, title: str?) { ... }   // title may be null (optional type)
 fn find(id: num) -> object? { ... }        // optional return type
-fn show(val: number | string) { ... }      // union type
+fn display(val: number | string) { ... }      // union type
 ```
 
 ### Optional Chaining
@@ -341,10 +341,10 @@ Sesi's unique string-composition primitive. Replaces template literals.
 
 ```sesi
 let name = "Ada"
-let ver  = "1.9.0"
+let ver  = "1.9.3-beta"
 
 prompt header {"Welcome to Sesi "ver". Hello, "name}
-// header = "Welcome to Sesi 1.9.0. Hello, Ada"
+// header = "Welcome to Sesi 1.9.3-beta. Hello, Ada"
 
 show header
 write_file("out.txt", header)
@@ -389,7 +389,7 @@ show "Hello, " + name + " version " + str(version)
 
 ```sesi
 export fn add(a, b) { return a + b }
-export let VERSION = "1.9.0"
+export let VERSION = 1.9.2
 ```
 
 ### Importing — `import` (named)
@@ -422,7 +422,7 @@ show Math.add(3, 4)
 
 | Module       | Common Alias | Description              |
 | ------------ | ------------ | ------------------------ |
-| `std/draw`   | `Draw`       | SVG vector drawing       |
+| `std/draw`   | `Draw`       | SVG and raster drawing   |
 | `std/db`     | `{db_open}`  | Embedded document DB     |
 | `std/audio`  | `Audio`      | Sound synthesis/playback |
 | `std/theory` | `Music`      | Music theory helpers     |
@@ -455,6 +455,18 @@ try {
 ```sesi
 allow "std/draw" in as Draw
 ```
+
+### Text Sizing
+
+`Draw.text` takes a font size in pixels. `Draw.pixel_text` takes a scale: smooth faces use `7 * scale` pixels, with an 8px minimum. Use `font_px / 7` to specify a pixel size. Smooth faces preserve fractional scales and whitespace; `classic` uses whole bitmap cells.
+
+```sesi
+Draw.text(24, 40, "SVG: 16px", 16, "white")
+Draw.pixel_text(24, 24, "Raster: 14px", "white", 2, "sans")
+Draw.pixel_text(24, 52, "Raster: 16px", "white", 16 / 7, "sans")
+```
+
+Save SVG text with `save_svg` and raster text with `save_png`. See [SVG and Pixels](getting-started/SVG-AND-PIXELS.md#raster-text-sizing-and-layout) for text positioning and helper examples.
 
 ### Shapes
 
@@ -531,11 +543,40 @@ Draw.pixel_ring(cx, cy, radius, thickness, color)
 Draw.pixel_arc(cx, cy, radius, startAngle, endAngle, color)
 Draw.pixel_bezier(x1, y1, cx, cy, x2, y2, color)
 Draw.pixel_path(d, color, filled?)
-Draw.pixel_text(x, y, text, color, scale?)
+Draw.pixel_text(x, y, text, color, scale?, font?)
 Draw.save_png(path, width, height, background?)
 ```
 
 Pixel calls write to a raster buffer, not the SVG. `pixel_grid` accepts array rows or compact string rows and expands each cell by `scale`. `save_png` encodes the buffer as a true RGBA PNG; the background defaults to transparent.
+
+### Scene Helpers
+
+| Function | Use |
+| --- | --- |
+| `Draw.palette_ramp(t, stops)` | Sample a palette of sorted `[position, color]` pairs and blend between stops. |
+| `Draw.rgba_over(front, back)` | Composite two `[r, g, b, a]` arrays, with RGB in 0–255 and alpha in 0–1. |
+| `Draw.warped_noise(x, y, strength, seed)` | Bend the sample coordinates before evaluating four-octave fractal noise. |
+| `Draw.rounded_box_distance(x, y, half_w, half_h, radius)` | Measure signed distance to a rounded rectangle centered at the local origin. |
+| `Draw.capsule_distance(x, y, ax, ay, bx, by, radius)` | Measure signed distance to a round-ended stroke between two points. |
+| `Draw.edge_coverage(distance, width)` | Turn signed distance into coverage in [0, 1]. Use width 1 for a one-pixel transition. |
+| `Draw.supersample_rgb(x, y, sample)` | Average four quarter-pixel samples from a synchronous function returning RGB arrays. Returns a CSS RGB string. |
+| `Draw.project_camera(x, y, z, center_x, center_y, focal_px, near)` | Project a camera-space point into `[screen_x, screen_y, z]`, or return `null` at or behind the near plane. |
+| `Draw.distance_haze(surface, haze, distance, density)` | Blend a surface color toward the haze color as viewing distance or density increases. |
+
+This example uses the projected depth to shade a point before placing it in the raster buffer.
+
+```sesi
+allow "std/draw" in as Draw
+
+let point = Draw.project_camera(2, 1, 8, 32, 32, 24, 0.1)
+if point != null {
+  let color = Draw.distance_haze("#f4a261", "#a8c9df", point[2], 0.12)
+  Draw.pixel(point[0], point[1], color)
+  show color
+}
+```
+
+See [SVG and Pixels](getting-started/SVG-AND-PIXELS.md#shape-edges-and-pixel-sampling) for a rounded edge sampling example.
 
 ### Layer Order
 
@@ -558,7 +599,7 @@ show response
 
 ```sesi
 // Config block comes between model name and prompt block
-let result = model("gemini-3.8-flash") {thinkingLevel: "medium", max_tokens: 500} {"Analyze this:" doc}
+let result = model("gemini-helium") {thinkingLevel: "medium", max_tokens: 500} {"Analyze this:" doc}
 ```
 
 > Config keys are **unquoted identifiers** (schema objects).
@@ -570,6 +611,7 @@ let result = model("gemini-3.8-flash") {thinkingLevel: "medium", max_tokens: 500
 | `thinkingLevel` | `string`          | `"minimal"`, `"low"`, `"medium"`, `"high"` |
 | `max_tokens`    | `number`          | Cap response length                        |
 | `images`        | `string \| array` | Vision input file path(s)                  |
+| `audio`         | `string \| object` | Audio path/data URL or `{data, mimeType}`; valid in `model()` and `image()` |
 | `stream`        | `bool \| fn`      | Stream to stdout or callback               |
 | `cache`         | `bool`            | `false` = bypass Sesi Logic Caching        |
 | `search`        | _(bare key)_      | Enable live web search grounding           |
@@ -578,7 +620,14 @@ let result = model("gemini-3.8-flash") {thinkingLevel: "medium", max_tokens: 500
 
 ```sesi
 // Vision
-let desc = model("gemini-3.8-flash") {images: "photo.png"} {"Describe this image."}
+let desc = model("gemini-helium") {images: "photo.png"} {"Describe this image."}
+
+// Audio understanding (use an audio-capable model)
+let transcript = model("gemini-3.6-flash") {audio: "meeting.wav"} {"Transcribe this recording."}
+
+// Base64 audio is also accepted
+let wav = read_file("meeting.wav", "base64")
+let summary = model("gemini-3.6-flash") {audio: {data: wav, mimeType: "audio/wav"}} {"Summarize the discussion."}
 
 // Streaming
 let r = model("gemini-3.5-flash-lite") {stream: true} {"Write a poem."}
@@ -606,7 +655,13 @@ Use `tools: ["calculateTax"]` to expose only selected registered tools, or `tool
 ```sesi
 let img = image("gemini-3.1-flash-image-lite") {ratio: "16:9", size: "1K"} {"A cyberpunk city at night"}
 write_image("banner.png", img)
+
+// Both Gemini and OpenAI image routes accept audio context
+let geminiCover = image("gemini-3.1-flash-image") {audio: "song.wav", ratio: "1:1"} {"Create cover art inspired by this recording."}
+let openaiCover = image("gpt-image-2") {audio: "song.mp3", ratio: "1:1"} {"Create cover art inspired by this recording."}
 ```
+
+Gemini model and image calls receive audio inline. OpenAI model and image calls currently transcribe WAV or MP3 audio through OpenAI and append the transcript to the requested prompt.
 
 ---
 
@@ -789,8 +844,8 @@ These are always available — no imports needed:
 | `model_usage()` | Inspect actual usage from the latest model call |
 
 ```sesi
-let planned = estimate_cost("gemini-3.8-flash", prompt, 1000)
-let answer = model("gemini-3.8-flash") {max_tokens: 1000} {prompt}
+let planned = estimate_cost("gemini-helium", prompt, 1000)
+let answer = model("gemini-helium") {max_tokens: 1000} {prompt}
 let actual = model_usage()
 show actual.total_tokens actual.total_cost_usd
 ```
@@ -813,6 +868,21 @@ show Math.min(8, 3, 5)      // 3
 Constants: `E`, `LN10`, `LN2`, `LOG10E`, `LOG2E`, `PI`, `SQRT1_2`, `SQRT2`.
 
 Functions: `abs`, `acos`, `acosh`, `asin`, `asinh`, `atan`, `atanh`, `atan2`, `cbrt`, `ceil`, `clz32`, `cos`, `cosh`, `exp`, `expm1`, `floor`, `fround`, `hypot`, `imul`, `log`, `log1p`, `log2`, `log10`, `max`, `min`, `pow`, `random`, `round`, `sign`, `sin`, `sinh`, `sqrt`, `tan`, `tanh`, `trunc`.
+
+Sesi also provides helpers for interpolation, repeatable variation, and color calculations.
+
+| Function | Use |
+| --- | --- |
+| `Math.clamp(value, min = 0, max = 1)` | Bound a number to an inclusive range. |
+| `Math.lerp(a, b, t)` | Interpolate between two numbers. |
+| `Math.smooth(a, b, v)` | Return a cubic smoothstep weight from 0 at `a` to 1 at `b`, clamped outside the interval. The edges must be distinct. |
+| `Math.hash(value, seed = 0)` | Get a repeatable value in [0, 1) from a string or number and seed. |
+| `Math.sq(x)` | Square a number. |
+| `Math.frac(x)` | Get the fractional part as `x - floor(x)`. |
+| `Math.rnd(x, y, s)` | Get a repeatable pseudorandom value in [0, 1) from coordinates and seed `s`. |
+| `Math.clamp255(v)` | Floor a number and bound it to 0–255. |
+| `Math.gauss(v)` | Compute the Gaussian weight `exp(-v * v)`. |
+| `Math.mix(a, b, t)` | Interpolate two RGB arrays component by component. The result is an unrounded RGB array. |
 
 ### File I/O
 
@@ -845,7 +915,7 @@ Functions: `abs`, `acos`, `acosh`, `asin`, `asinh`, `atan`, `atanh`, `atan2`, `c
 | `python(code, args)` | Run inline Python code (blocked in Safe Mode)       |
 | `js(code, args)`     | Run inline JavaScript code (blocked in Safe Mode)   |
 | `gif(input, output, options?)` | Create an animated GIF with FFmpeg (blocked in Safe Mode) |
-| `video(model) {config} {prompt}` | Generate Base64 video with Gemini Omni Flash or Veo |
+| `video(model) {config} {prompt}` | Generate Base64 video with temporary OpenAI Sora 2 support, Gemini Omni Flash, or Veo |
 | `video(input, output, options?)` | Create or transcode video with FFmpeg (blocked in Safe Mode) |
 | `ffmpeg(args, options?)` | Run structured FFmpeg arguments (blocked in Safe Mode) |
 | `html(body, opts)`   | Build a complete HTML document string               |
@@ -1046,6 +1116,7 @@ run_test_suite("Math Tests", results)
 3. **Fix in file only** — never use `sed`, `awk`, or shell manipulation on `.sesi` files
 4. **Run the full script** — `npm run sesi <file>.sesi` only after eval passes
 5. **File-aware help** — `node bin/sesi.js -h <file>.sesi "question"` when stuck
+6. **Inspect drawings** — check the saved output at its intended display size for text size, alignment, clipping, and overlap.
 
 > **ABSOLUTE RULE:** Never edit `.sesi` files via terminal shell tools. Always use the IDE editor directly.
 
@@ -1083,7 +1154,7 @@ import { fn1, fn2 } from "mymodule"
 try { let data = read_file("f.json") } catch (err) { show "Error:" err }
 
 // AI
-let r = model("gemini-3.8-flash") {thinkingLevel: "low"} {"Question:" q}
+let r = model("gemini-helium") {thinkingLevel: "low"} {"Question:" q}
 let img = image("gemini-3.1-flash-image-lite") {ratio: "1:1"} {"A forest"}
 write_image("out.png", img)
 

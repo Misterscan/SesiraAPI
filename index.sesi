@@ -28,7 +28,7 @@ allow "src/config" in as Config
   Example:
 
   ```sesi
-  let my_app = create({"config_path": "sesira.json"})
+  let my_app = create({config_path: "sesira.json"})
   ```
 
   Output:
@@ -47,7 +47,7 @@ export fn create(config: object = null) -> object { return Core.create(config) }
   Creates a provider configuration object based on the specified kind and options.
 
   Parameters:
-  - `kind`: The type of provider (e.g., "gemini", "openai", "local", "sesi", "custom").
+  - `kind`: The type of provider (e.g., "gemini", "openai", "claude", "local", "sesi", "custom").
   - `options`: An optional object containing provider-specific configuration options.
     - `name`: The name of the provider. This is derived from the `kind` parameter and normalized to lowercase.
     - `model`: The model to be used by the provider. Defaults are set based on the `kind` of provider.
@@ -66,14 +66,14 @@ export fn create(config: object = null) -> object { return Core.create(config) }
   Example:
   ```sesi
   let config = provider("openai", {
-    "system": "You are a helpful assistant.",
-    "max_tokens": 500,
-    "thinking": "low",
-    "search": false,
-    "cache": true,
-    "stream": false,
-    "images": [],
-    "tools": [fixErrors, autoComplete, summarize, analyze]
+    system: "You are a helpful assistant.",
+    max_tokens: 500,
+    thinking: "low",
+    search: false,
+    cache: true,
+    stream: false,
+    images: [],
+    tools: [fixErrors, autoComplete, summarize, analyze]
   })
   ```
 
@@ -107,7 +107,7 @@ export fn provider(kind: string, options: object = null) -> object { return Prov
 
   Example:
   ```sesi
-  let config = from_config({"provider": "openai"})
+  let config = from_config({provider: "openai"})
   let result = complete(config, "Explain the concept of provider adapters.")
   ```
 
@@ -138,7 +138,7 @@ export fn complete(prompt_text: string, adapter: object, options: object = null)
   Example:
 
   ```sesi
-  let response = chat(my_app, "Hello, how are you?", {"retrieval_limit": 5})
+  let response = chat(my_app, "Hello, how are you?", {retrieval_limit: 5})
   ```
 
   Output:
@@ -165,7 +165,7 @@ export fn chat(input, app: object, options: object = null) -> object { return Co
   Example:
 
   ```sesi
-  let answer = ask(my_app, "What is the capital of France?", {"retrieval_limit": 5})
+  let answer = ask(my_app, "What is the capital of France?", {retrieval_limit: 5})
   ```
 
   Output:
@@ -190,7 +190,7 @@ export fn ask(input, app: object, options: object = null) -> string { return Cor
 
   ```sesi
   fn on_chunk(chunk) { show chunk }
-  let response = stream("Hello, how are you?", my_app, on_chunk, {"retrieval_limit": 5})
+  let response = stream("Hello, how are you?", my_app, on_chunk, {retrieval_limit: 5})
   ```
 
   Output:
@@ -245,7 +245,7 @@ export fn structured(prompt_text: string, app: object, schema, options: object =
 
   Example:
   ```sesi
-  let msg = message("user", "Help me understand this topic", {"timestamp": 1234567890})
+  let msg = message("user", "Help me understand this topic", {timestamp: 1234567890})
   ```
 
   Output:
@@ -385,7 +385,7 @@ export fn audio_part(path: string) -> object { return Messages.audio_part(path) 
   Example:
   ```sesi
   let text = "Hello, {{name}}!"
-  let values = {"name": "World"}
+  let values = {name: "World"}
   let rendered = render_prompt(text, values)
   ```
   Output:
@@ -454,11 +454,9 @@ export fn message_text(content) -> string { return Messages.content_text(content
 
   Example:
   ```sesi
-  fn greet(args) {
-    return "Hello, " + args["name"]
-  }
+  fn greet(args) { return "Hello, " + args["name"] }
   
-  let my_tool = tool("greet", "Greet a user", {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, greet)
+  let my_tool = tool("greet", "Greet a user", {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, greet)
   ```
 
   Output:
@@ -482,7 +480,7 @@ export fn tool(name: string, description: string, parameters, handler) -> object
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "handler": greet}
+    {name: "greet", description: "Greet a user", parameters: {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, handler: greet}
   ]
   let call = {"name": "greet", "args": {"name": "Alice"}}
   let result = execute_tool(tools, call)
@@ -508,7 +506,7 @@ export fn execute_tool(call: object, tools: array, context: object = null) -> ob
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "handler": greet}
+    {name: "greet", description: "Greet a user", parameters: {type: "object", properties: {name: {type: "string"}}, required: ["name"]}, handler: greet}
   ]
   let schemas_output = tool_schemas(tools, "openai")
   ```
@@ -532,7 +530,7 @@ export fn tool_schemas(tools: array, provider_name: string = "gemini") -> array 
   Example:
   ```sesi
   let tools = [
-    {"name": "greet", "description": "Greet a user", "handler": greet}
+    {name: "greet", description: "Greet a user", handler: greet}
   ]
   let registered = register_tools(tools)
   ```
@@ -561,7 +559,7 @@ export fn register_tools(tools: array) -> array { return Tools.register_native(t
   Example:
 
   ```sesi
-  let my_agent = create_agent(my_app, {"name": "example-agent", "tools": [my_tool]})
+  let my_agent = create_agent(my_app, {name: "example-agent", tools: [my_tool]})
   ```
 
   Output:
@@ -592,7 +590,7 @@ export fn create_agent(app: object, options: object = null) -> object { return A
   Example:
 
   ```sesi
-  let result = run_agent(my_agent, "Solve this task", {"max_steps": 5})
+  let result = run_agent(my_agent, "Solve this task", {max_steps: 5})
   ```
 
   Output:
@@ -619,7 +617,7 @@ export fn run_agent(task: string, agent: object, options: object = null) -> obje
 
   Example:
   ```sesi
-  let store = short_memory({"limit": 10})
+  let store = short_memory({limit: 10})
   ```
 
   Output:
@@ -663,7 +661,7 @@ export fn long_memory(path: string, namespace: string = "default", password = nu
 
   Example:
   ```sesi
-  let bank_store = memory_bank({"path": ".sesira/memory.db", "namespace": "default"})
+  let bank_store = memory_bank({path: ".sesira/memory.db", namespace: "default"})
   ```
 
   Output:
@@ -685,8 +683,8 @@ export fn memory_bank(options: object = null) -> object { return Memory.bank(opt
 
   Example:
   ```sesi
-  let store = short_memory({"limit": 10})
-  let item = {"role": "user", "content": "Hello"}
+  let store = short_memory({limit: 10})
+  let item = {role: "user", content: "Hello"}
   let added = add_short(store, item)
   ```
 
@@ -709,7 +707,7 @@ export fn add_short(item, store: object) -> object { return Memory.add_short(sto
 
   Example:
   ```sesi
-  let store = short_memory({"limit": 10})
+  let store = short_memory({limit: 10})
   let recent_items = recent_memory(store, 5)
   ```
 
@@ -731,7 +729,7 @@ export fn recent_memory(store: object, limit: number = 0) -> array { return Memo
 
   Example:
   ```sesi
-  let store = short_memory({"limit": 10})
+  let store = short_memory({limit: 10})
   let success = clear_short_memory(store)
   ```
 
@@ -757,7 +755,7 @@ export fn clear_short_memory(store: object) -> bool { return Memory.clear_short(
   Example:
   ```sesi
   let store = long_memory(".sesira/memory.db", "default")
-  let record = remember(store, "Hello world")
+  let record = remember("Hello world", store)
   ```
 
   Output:
@@ -781,7 +779,7 @@ export fn remember(content: string, store: object, metadata: object = null, id: 
   Example:
   ```sesi
   let store = long_memory(".sesira/memory.db", "default")
-  let matches = recall(store, "Hello world")
+  let matches = recall("Hello world", store)
   ```
 
   Output:
@@ -804,7 +802,7 @@ export fn recall(query: string, store: object, options: object = null) -> array 
   Example:
   ```sesi
   let store = long_memory(".sesira/memory.db", "default")
-  let record = get_memory(store, "some_id")
+  let record = get_memory("some_id", store)
   ```
 
   Output:
@@ -875,7 +873,7 @@ export fn clear_long_memory(store: object) -> number { return Memory.clear_long(
   Example:
 
   ```sesi
-  let memory_result = retrieve(my_app, "What is the capital of France?", {"retrieval_limit": 5})
+  let memory_result = retrieve( "What is the capital of France?", my_app, {retrieval_limit: 5})
   ```
 
   Output:
@@ -902,7 +900,7 @@ export fn retrieve(query: string, app: object, options: object = null) -> object
 
   Example:
   ```sesi
-  let doc = document("This is the content of the document.", {"author": "John Doe"})
+  let doc = document("This is the content of the document.", {author: "John Doe"})
   ```
 
   Output:
@@ -926,7 +924,7 @@ export fn document(content: string, metadata: object = null, id: string = "") ->
 
   Example:
   ```sesi
-  let chunks = chunk("This is a long document that needs to be split into smaller chunks.", {"size": 20, "overlap": 5})
+  let chunks = chunk("This is a long document that needs to be split into smaller chunks.", {size: 20, overlap: 5})
   ```
 
   Output:
@@ -958,8 +956,8 @@ export fn chunk(document, options: object = null) -> array { return Retrieval.ch
 
   Example:
   ```sesi
-  let documents = [document("This is a sample document.", {"author": "John Doe"})]
-  let results = search(documents, "sample", {"limit": 5, "min_score": 0.01})
+  let documents = [document("This is a sample document.", {author: "John Doe"})]
+  let results = search(documents, "sample", {limit: 5, min_score: 0.01})
   ```
 
   Output:
@@ -982,7 +980,7 @@ export fn search(documents: array, query: string, options: object = null) -> arr
 
   Example:
   ```sesi
-  let context_str = context([{"id": "doc_1", "content": "This is a sample document.", "metadata": {"author": "John Doe"}, "score": 1}])
+  let context_str = context([{id: "doc_1", "content": "This is a sample document.", "metadata": {author: "John Doe"}, "score": 1}])
   ```
 
   Output:
@@ -1007,8 +1005,8 @@ export fn context(results: array, options: object = null) -> string { return Ret
   Example:
 
   ```sesi
-  let documents = [document("Paris is the capital of France.", {"source": "encyclopedia"})]
-  let indexed_count = index_documents(documents, my_app, {"chunk_size": 100})
+  let documents = [document("Paris is the capital of France.", {source: "encyclopedia"})]
+  let indexed_count = index_documents(documents, my_app, {chunk_size: 100})
   ```
 
   Output:
@@ -1037,7 +1035,7 @@ export fn index_documents(documents: array, app: object, options: object = null)
 
   Example:
   ```sesi
-  let my_step = step("step1", debugCode, {"depends_on": ["step0"], "retries": 2})
+  let my_step = step("step1", debugCode, {depends_on: ["step0"], retries: 2})
   ```
 
   Output:
@@ -1074,7 +1072,7 @@ export fn step(id: string, handler, options: object = null) -> object { return W
 
   Example:
   ```sesi
-  let my_prompt_step = prompt_step("step2", myAdapter, "Enter your input:", {"depends_on": ["step1"], "retries": 1})
+  let my_prompt_step = prompt_step("step2", myAdapter, "Enter your input:", {depends_on: ["step1"], retries: 1})
   ```
 
   Output:
@@ -1109,7 +1107,7 @@ export fn prompt_step(id: string, adapter: object, prompt_text: string, options:
 
   Example:
   ```sesi
-  let final_state = run_workflow("initial input", my_workflow_steps, {"observer": myObserver, "context": {"user": "Alice"}})
+  let final_state = run_workflow("initial input", my_workflow_steps, {observer: myObserver, context: {user: "Alice"}})
   ```
 
   Output:
@@ -1141,7 +1139,7 @@ export fn run_workflow(input, steps: array, options: object = null) -> object { 
 
   Example:
   ```sesi
-  let obs = observer({"path": "logs.jsonl", "enabled": true})
+  let obs = observer({path: "logs.jsonl", enabled: true})
   ```
 
   Output:
@@ -1164,8 +1162,8 @@ export fn observer(options: object = null) -> object { return Observe.observer(o
 
   Example:
   ```sesi
-  let obs = observer({"path": "logs.jsonl", "enabled": true})
-  let event = emit(obs, "user.login", {"user": "Alice"})
+  let obs = observer({path: "logs.jsonl", enabled: true})
+  let event = emit(obs, "user.login", {user: "Alice"})
   ```
 
   Output:
@@ -1188,8 +1186,8 @@ export fn emit(observer: object, name: string, attributes: object = null) -> obj
 
   Example:
   ```sesi
-  let obs = observer({"path": "logs.jsonl", "enabled": true})
-  let span = start_span(obs, "database.query", {"query": "SELECT * FROM users"})
+  let obs = observer({path: "logs.jsonl", enabled: true})
+  let span = start_span(obs, "database.query", {query: "SELECT * FROM users"})
   ```
 
   Output:
@@ -1212,9 +1210,9 @@ export fn start_span(observer: object, name: string, attributes: object = null) 
 
   Example:
   ```sesi
-  let obs = observer({"path": "logs.jsonl", "enabled": true})
-  let span = start_span(obs, "database.query", {"query": "SELECT * FROM users"})
-  let end_event = end_span(obs, span, {"rows": 10})
+  let obs = observer({path: "logs.jsonl", enabled: true})
+  let span = start_span(obs, "database.query", {query: "SELECT * FROM users"})
+  let end_event = end_span(obs, span, {rows: 10})
   ```
 
   Output:
@@ -1235,9 +1233,9 @@ export fn end_span(observer: object, span: object, attributes: object = null) ->
 
   Example:
   ```sesi
-  let obs = observer({"path": "logs.jsonl", "enabled": true})
-  let span = start_span(obs, "database.query", {"query": "SELECT * FROM users"})
-  end_span(obs, span, {"rows": 10})
+  let obs = observer({path: "logs.jsonl", enabled: true})
+  let span = start_span(obs, "database.query", {query: "SELECT * FROM users"})
+  end_span(obs, span, {rows: 10})
   let metrics_data = metrics(obs)
   ```
 
@@ -1320,8 +1318,9 @@ export fn redact_config(config: object) -> object { return Config.redact(config)
   Output:
   ```sesi
   [
-    {"name": "gemini", "key_env": "GEMINI_API_KEY", "default_model": "gemini-4-hydrogen"},
-    {"name": "openai", "key_env": "OPENAI_API_KEY", "default_model": "gpt-6.1-terra"},
+    {"name": "gemini", "key_env": "GEMINI_API_KEY", "default_model": "gemini-helium"},
+    {"name": "openai", "key_env": "OPENAI_API_KEY", "default_model": "gpt-6.2-sol"},
+    {"name": "anthropic", "key_env": "ANTHROPIC_API_KEY", "default_model": "claude-opus-5-5"},
     {"name": "local", "key_env": null, "default_model": "local"},
     {"name": "sesi", "key_env": null, "default_model": "agent"},
     {"name": "custom", "key_env": "provider-specific", "default_model": null}
@@ -1345,7 +1344,7 @@ export fn supported_providers() -> array { return Providers.supported() }
 
   Example:
   ```sesi
-  let result = validate({"name": "John Doe"}, {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]})
+  let result = validate({name: "John Doe"}, {type: "object", properties: {name: {type: "string"}}, required: ["name"]})
   ```
 
   Output:

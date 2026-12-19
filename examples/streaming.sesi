@@ -2,15 +2,13 @@
 allow "../index" in as Sesira
 allow "helpers/ansi" in as TERM
 
-fn on_chunk(chunk) {
-  show chunk
-}
+fn on_chunk(chunk) { show chunk }
 
 let app = {
-  "provider": "openai",
+  provider: "openai",
   "model": "gpt-6-luna",
   "memory": false,
-  "observability": false
+  observability: false
 } | Sesira.create
 
 let result = "Explain Sesi pipes in three sentences." | Sesira.stream(app, on_chunk)

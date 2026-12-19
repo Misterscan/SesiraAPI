@@ -3,10 +3,10 @@ allow "../index" in as Sesira
 allow "helpers/ansi" in as TERM
 
 let app = {
-  "provider": "gemini",
+  provider: "gemini",
   "model": "gemini-3.5-flash-lite",
-  "memory_path": ".sesira/knowledge.db",
-  "memory_namespace": "handbook"
+  memory_path: ".sesira/knowledge.db",
+  memory_namespace: "handbook"
 } | Sesira.create
 
 let documents = [
@@ -14,6 +14,6 @@ let documents = [
   Sesira.document("Support is available Monday through Friday, 9 AM to 6 PM Eastern.", {"source": "support-hours"}, "hours")
 ]
 
-let count = documents | Sesira.index_documents(app, {"size": 500, "overlap": 50})
+let count = documents | Sesira.index_documents(app, {size: 500, overlap: 50})
 TERM.info("Indexed chunks: " + count)
-TERM.box("Can I refund a digital download I already opened?" | Sesira.ask(app))
+TERM.badge("SESIRA", "Can I refund a digital download I already opened?" | Sesira.ask(app))

@@ -14,27 +14,23 @@ allow "utils" in as Utils
 
   Example:
   ```sesi
-  let msg = message("user", "Help me understand this topic", {"timestamp": 1234567890})
+  let msg = message("user", "Help me understand this topic", {timestamp: 1234567890})
   ```
 
   Output:
   ```sesi
-  {"role": "user", "content": "Help me understand this topic", "metadata": {"timestamp": 1234567890}}
+  {"role": "user", "content": "Help me understand this topic", "metadata": {timestamp: 1234567890}}
   ```
 */
 export fn message(role: string, content, metadata: object = null) -> object {
   if metadata == null { metadata = {} }
   let allowed = ["system", "user", "assistant", "tool"]
-  if !includes(allowed, role) {
-    raise_error("ValidationError", "Invalid message role: " + role, {"allowed": allowed})
-  }
-  if type(content) != "string" && type(content) != "array" {
-    raise_error("ValidationError", "Message content must be a string or content-parts array", null)
-  }
+  if !includes(allowed, role) { raise_error("ValidationError", "Invalid message role: " + role, {allowed: allowed}) }
+  if !is_string(content) && !is_array(content) { raise_error("ValidationError", "Message content must be a string or content-parts array", null) }
   return {
-    "role": role,
-    "content": content,
-    "metadata": metadata
+    role: role,
+    content: content,
+    metadata: metadata
   }
 }
 
@@ -99,9 +95,9 @@ export fn assistant(content) -> object {
   ```
 */
 export fn tool_result(name: string, content, call_id: string = "") -> object {
-  let result = message("tool", content, {"tool": name})
-  result["name"] = name
-  result["call_id"] = call_id
+  let result = message("tool", content, {tool: name})
+  result.name = name
+  result.call_id = call_id
   return result
 }
 
@@ -125,7 +121,7 @@ export fn tool_result(name: string, content, call_id: string = "") -> object {
   ```
 */
 export fn text_part(text: string) -> object {
-  return {"type": "text", "text": text}
+  return {type: "text", text: text}
 }
 
 /**
@@ -148,7 +144,7 @@ export fn text_part(text: string) -> object {
   ```
 */
 export fn image_part(path: string) -> object {
-  return {"type": "image", "path": path}
+  return {type: "image", path: path}
 }
 
 /**
@@ -171,7 +167,7 @@ export fn image_part(path: string) -> object {
   ```
 */
 export fn audio_part(path: string) -> object {
-  return {"type": "audio", "path": path}
+  return {type: "audio", path: path}
 }
 
 /**
@@ -195,19 +191,13 @@ export fn audio_part(path: string) -> object {
   ```
 */
 export fn content_text(content) -> string {
-  if type(content) == "string" { return content }
-  if type(content) != "array" { return str(content) }
+  if is_string(content) { return content }
+  if !is_array(content) { return str(content) }
   let text = ""
   for part in content {
-    if type(part) == "object" && part["type"] == "text" {
-      text = text + part["text"]
-    }
-    if type(part) == "object" && part["type"] == "image" {
-      text = text + "[Image: " + str(part["path"]) + "]"
-    }
-    if type(part) == "object" && part["type"] == "audio" {
-      text = text + "[Audio: " + str(part["path"]) + "]"
-    }
+    if is_object(part) && part.type == "text" { text = text + part.text }
+    if is_object(part) && part.type == "image" { text = text + "[Image: " + str(part.path) + "]" }
+    if is_object(part) && part.type == "audio" { text = text + "[Audio: " + str(part.path) + "]" }
   }
   return text
 }
@@ -232,18 +222,16 @@ export fn content_text(content) -> string {
   ```
 */
 export fn normalize(input) -> array {
-  if type(input) == "string" { return [user(input)] }
-  if type(input) == "object" {
-    let checked = message(str(input["role"]), input["content"], input["metadata"])
+  if is_string(input) { return [user(input)] }
+  if is_object(input) {
+    let checked = message(str(input.role), input.content, input.metadata)
     for key in keys(input) { checked[key] = input[key] }
     return [checked]
   }
-  if type(input) == "array" {
+  if is_array(input) {
     let checked_items = []
     for item in input {
-      if type(item) != "object" {
-        raise_error("ValidationError", "Every message array item must be an object", null)
-      }
+      if !is_object(item) { raise_error("ValidationError", "Every message array item must be an object", null) }
       push(checked_items, normalize(item)[0])
     }
     return checked_items
@@ -275,8 +263,8 @@ export fn normalize(input) -> array {
 export fn render(messages) -> string {
   let result = ""
   for item in normalize(messages) {
-    let role = to_upper(str(item["role"]))
-    result = result + role + ": " + content_text(item["content"]) + "\n"
+    let role = to_upper(str(item.role))
+    result = result + role + ": " + content_text(item.content) + "\n"
   }
   return result
 }
@@ -309,9 +297,9 @@ export fn render(messages) -> string {
 export fn system_text(messages) -> string {
   let result = ""
   for item in normalize(messages) {
-    if item["role"] == "system" {
+    if item.role == "system" {
       if result != "" { result = result + "\n\n" }
-      result = result + content_text(item["content"])
+      result = result + content_text(item.content)
     }
   }
   return result
@@ -341,9 +329,7 @@ export fn system_text(messages) -> string {
 */
 export fn without_system(messages) -> array {
   let result = []
-  for item in normalize(messages) {
-    if item["role"] != "system" { push(result, item) }
-  }
+  for item in normalize(messages) { if item.role != "system" { push(result, item) } }
   return result
 }
 
@@ -360,7 +346,7 @@ export fn without_system(messages) -> array {
   Example:
   ```sesi
   let text = "Hello, {{name}}!"
-  let values = {"name": "World"}
+  let values = {name: "World"}
   let rendered = template(text, values)
   ```
   Output:
@@ -372,14 +358,12 @@ export fn template(text: string, values: object) -> string {
   let result = text
   for key in keys(values) {
     let replacement = values[key]
-    if type(replacement) != "string" { replacement = Utils.safe_json(replacement) }
+    if !is_string(replacement) { replacement = Utils.safe_json(replacement) }
     result = swap(result, "{{" + key + "}}", replacement)
     result = swap(result, "{{ " + key + " }}", replacement)
   }
   let unresolved = regex("\\{\\{\\s*[a-zA-Z0-9_.-]+\\s*\\}\\}", result)
-  if len(unresolved) > 0 {
-    raise_error("PromptError", "Prompt template contains unresolved values", {"matches": unresolved})
-  }
+  if len(unresolved) > 0 { raise_error("PromptError", "Prompt template contains unresolved values", {matches: unresolved}) }
   return result
 }
 
@@ -407,6 +391,6 @@ export fn template(text: string, values: object) -> string {
   10
   ```
 */
-export fn estimate(messages, model_name: string = "gemini-4-hydrogen") -> number {
+export fn estimate(messages, model_name: string = "gemini-helium") -> number {
   return estimate_tokens(render(messages), model_name)
 }

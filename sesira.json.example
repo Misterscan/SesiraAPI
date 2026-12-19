@@ -1,9 +1,9 @@
 {
   "name": "my-sesira-app",
   "provider": "openai",
-  "model": "gpt-6.1-sol",
+  "model": "gpt-6.2-sol",
   "system": "You are a helpful assistant.",
-  "max_tokens": 8192,
+  "max_tokens": 10000,
   "thinking": "medium",
   "search": false,
   "cache": true,

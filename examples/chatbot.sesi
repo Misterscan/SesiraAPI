@@ -3,14 +3,15 @@ allow "../index" in as Sesira
 allow "helpers/ansi" in as TERM
 
 let app = {
-  "name": "support-bot",
-  "provider": "gemini",
+  name: "support-bot",
+  provider: "gemini",
   "model": "gemini-3.5-flash-lite",
-  "system": "You are a concise, friendly support assistant.",
-  "memory_path": ".sesira/support-memory.db",
-  "memory_namespace": "support"
+  system: "You are a concise, friendly support assistant.",
+  memory_path: ".sesira/support-memory.db",
+  memory_namespace: "support"
 } | Sesira.create
 
 let response = "How do I reset my password?" | Sesira.chat(app)
-TERM.box(response.text)
+TERM.badge("SESIRA", response.text)
 TERM.info("Tokens: " + response.usage.total_tokens)
+TERM.info("Cost: $" + response.usage.total_cost + " USD")
